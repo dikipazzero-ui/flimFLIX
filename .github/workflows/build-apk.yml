@@ -26,7 +26,14 @@ jobs:
         shell: bash
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          if [ ! -d "$SDK_ROOT" ]; then
+
+          if [ -d "$SDK_ROOT" ] && [ ! -w "$SDK_ROOT" ]; then
+            if command -v sudo >/dev/null 2>&1; then
+              sudo chown -R "$(id -u):$(id -g)" "$SDK_ROOT" || true
+            fi
+          fi
+
+          if [ ! -d "$SDK_ROOT" ] || [ ! -w "$SDK_ROOT" ]; then
             SDK_ROOT="$HOME/android-sdk"
             mkdir -p "$SDK_ROOT"
           fi
@@ -42,7 +49,10 @@ jobs:
             SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           fi
 
-          chmod +x "$SDKMANAGER"
+          if [ ! -x "$SDKMANAGER" ]; then
+            chmod +x "$SDKMANAGER"
+          fi
+
           set +e
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1
           set -e
