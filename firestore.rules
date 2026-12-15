@@ -1,0 +1,191 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.passType in ['none', 'weekly', 'monthly']
+        && data.passExpiresAt is number
+        && data.passExpiresAt >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHistoryItem(data, userId, movieId) {
+      return data.keys().hasAll(['movieId', 'ownerId', 'title', 'country', 'year', 'duration', 'watchedSeconds', 'lastWatchedAt'])
+        && data.keys().hasOnly(['movieId', 'ownerId', 'title', 'country', 'year', 'duration', 'watchedSeconds', 'lastWatchedAt'])
+        && data.movieId is string
+        && data.movieId == movieId
+        && isValidId(data.movieId)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.country is string
+        && data.country.size() >= 1
+        && data.country.size() <= 80
+        && data.year is number
+        && data.year >= 1900
+        && data.year <= 2100
+        && data.duration is string
+        && data.duration.size() >= 1
+        && data.duration.size() <= 40
+        && data.watchedSeconds is number
+        && data.watchedSeconds >= 0
+        && data.watchedSeconds <= 86400
+        && data.lastWatchedAt == request.time;
+    }
+
+    function isValidWatchlistItem(data, userId, movieId) {
+      return data.keys().hasAll(['movieId', 'ownerId', 'addedAt'])
+        && data.keys().hasOnly(['movieId', 'ownerId', 'addedAt'])
+        && data.movieId is string
+        && data.movieId == movieId
+        && isValidId(data.movieId)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.addedAt == request.time;
+    }
+
+    function isValidLikedItem(data, userId, movieId) {
+      return data.keys().hasAll(['movieId', 'ownerId', 'likedAt'])
+        && data.keys().hasOnly(['movieId', 'ownerId', 'likedAt'])
+        && data.movieId is string
+        && data.movieId == movieId
+        && isValidId(data.movieId)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.likedAt == request.time;
+    }
+
+    function isValidTicket(data, userId, ticketId) {
+      return data.keys().hasAll(['ticketId', 'ownerId', 'ticketType', 'movieId', 'movieTitle', 'amountIdr', 'paymentMethod', 'status', 'purchasedAt'])
+        && data.keys().hasOnly(['ticketId', 'ownerId', 'ticketType', 'movieId', 'movieTitle', 'amountIdr', 'paymentMethod', 'status', 'purchasedAt'])
+        && data.ticketId is string
+        && data.ticketId == ticketId
+        && isValidId(data.ticketId)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ticketType in ['single', 'weekly', 'monthly']
+        && data.movieId is string
+        && isValidId(data.movieId)
+        && data.movieTitle is string
+        && data.movieTitle.size() >= 1
+        && data.movieTitle.size() <= 200
+        && data.amountIdr is number
+        && data.amountIdr >= 1000
+        && data.amountIdr <= 5000000
+        && data.paymentMethod in ['QRIS', 'GoPay', 'DANA', 'OVO', 'Virtual Account']
+        && data.status == 'paid'
+        && data.purchasedAt == request.time;
+    }
+
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && incoming().keys().hasAll(['uid', 'email', 'displayName', 'passType', 'passExpiresAt', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'passType', 'passExpiresAt', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'email', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['passType', 'passExpiresAt', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      match /history/{movieId} {
+        allow get: if isValidId(userId) && isValidId(movieId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(movieId)
+          && isOwner(userId)
+          && isValidHistoryItem(incoming(), userId, movieId);
+
+        allow update: if isValidId(userId)
+          && isValidId(movieId)
+          && isOwner(userId)
+          && isValidHistoryItem(incoming(), userId, movieId)
+          && incoming().movieId == existing().movieId
+          && incoming().ownerId == existing().ownerId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['watchedSeconds', 'lastWatchedAt', 'title', 'country', 'year', 'duration']);
+
+        allow delete: if isValidId(userId) && isValidId(movieId) && isOwner(userId);
+      }
+
+      match /watchlist/{movieId} {
+        allow get: if isValidId(userId) && isValidId(movieId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(movieId) && isOwner(userId) && isValidWatchlistItem(incoming(), userId, movieId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(movieId) && isOwner(userId);
+      }
+
+      match /likes/{movieId} {
+        allow get: if isValidId(userId) && isValidId(movieId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(movieId) && isOwner(userId) && isValidLikedItem(incoming(), userId, movieId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(movieId) && isOwner(userId);
+      }
+
+      match /tickets/{ticketId} {
+        allow get: if isValidId(userId) && isValidId(ticketId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(ticketId) && isOwner(userId) && isValidTicket(incoming(), userId, ticketId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}

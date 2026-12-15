@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CINEFLIX</string>
+    <string name="title_activity_main">CINEFLIX</string>
+    <string name="package_name">id.cineflix.app</string>
+    <string name="custom_url_scheme">id.cineflix.app</string>
+</resources>

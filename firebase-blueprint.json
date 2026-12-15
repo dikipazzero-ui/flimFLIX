@@ -1,0 +1,213 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile synced with email, subscription pass, and timestamps.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified user email address.",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "maxLength": 100
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "User avatar URL.",
+          "maxLength": 500
+        },
+        "passType": {
+          "type": "string",
+          "enum": ["none", "weekly", "monthly"],
+          "description": "Active unlimited pass tier."
+        },
+        "passExpiresAt": {
+          "type": "number",
+          "description": "Epoch milliseconds when the active pass expires."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "email", "displayName", "passType", "passExpiresAt", "createdAt", "updatedAt"]
+    },
+    "WatchHistoryItem": {
+      "title": "WatchHistoryItem",
+      "description": "Recorded watch history item synced per user account.",
+      "type": "object",
+      "properties": {
+        "movieId": {
+          "type": "string",
+          "description": "Unique movie identifier.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated user UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Movie title.",
+          "maxLength": 200
+        },
+        "country": {
+          "type": "string",
+          "description": "Movie country of origin.",
+          "maxLength": 80
+        },
+        "year": {
+          "type": "number",
+          "description": "Release year."
+        },
+        "duration": {
+          "type": "string",
+          "description": "Movie runtime label.",
+          "maxLength": 40
+        },
+        "watchedSeconds": {
+          "type": "number",
+          "description": "Playback progress in seconds."
+        },
+        "lastWatchedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest playback."
+        }
+      },
+      "required": ["movieId", "ownerId", "title", "country", "year", "duration", "watchedSeconds", "lastWatchedAt"]
+    },
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "Saved movie in user's personal watchlist.",
+      "type": "object",
+      "properties": {
+        "movieId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["movieId", "ownerId", "addedAt"]
+    },
+    "LikedItem": {
+      "title": "LikedItem",
+      "description": "Movie liked by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "movieId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "likedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["movieId", "ownerId", "likedAt"]
+    },
+    "MovieTicket": {
+      "title": "MovieTicket",
+      "description": "Purchased ticket or pass receipt unlocking full movie playback.",
+      "type": "object",
+      "properties": {
+        "ticketId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketType": {
+          "type": "string",
+          "enum": ["single", "weekly", "monthly"]
+        },
+        "movieId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "movieTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "amountIdr": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["QRIS", "GoPay", "DANA", "OVO", "Virtual Account"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["paid"]
+        },
+        "purchasedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ticketId", "ownerId", "ticketType", "movieId", "movieTitle", "amountIdr", "paymentMethod", "status", "purchasedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile containing email and active pass details."
+    },
+    "/users/{userId}/history/{movieId}": {
+      "schema": { "$ref": "#/entities/WatchHistoryItem" },
+      "description": "User watch history entries with playback progress."
+    },
+    "/users/{userId}/watchlist/{movieId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "User saved watchlist movies."
+    },
+    "/users/{userId}/likes/{movieId}": {
+      "schema": { "$ref": "#/entities/LikedItem" },
+      "description": "User liked movies."
+    },
+    "/users/{userId}/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/MovieTicket" },
+      "description": "Immutable ticket purchase receipts for unlocking full playback."
+    }
+  }
+}

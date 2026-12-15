@@ -1,0 +1,65 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Oswald", Impact, sans-serif;
+  --color-cinema-black: #141414;
+  --color-cinema-dark: #0b0b0b;
+  --color-cinema-card: #181818;
+  --color-cinema-hover: #232323;
+  --color-cinema-red: #E50914;
+  --color-cinema-red-hover: #f40612;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #141414;
+    color: #ffffff;
+  }
+
+  body {
+    background-color: #141414;
+    color: #ffffff;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.top10-number {
+  font-family: var(--font-display);
+  -webkit-text-stroke: 3.5px #595959;
+  color: #141414;
+  paint-order: stroke fill;
+  user-select: none;
+  line-height: 0.8;
+}
+
+.cinema-card {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+
+.cinema-card:hover {
+  transform: scale(1.04) translateY(-3px);
+  z-index: 20;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinema-card,
+  .cinema-card:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+.cinema-logo-shadow {
+  text-shadow: 0 2px 14px rgba(229, 9, 20, 0.45);
+}

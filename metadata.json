@@ -1,0 +1,6 @@
+{
+  "name": "CINEFLIX Indonesia",
+  "description": "Platform streaming film bioskop Indonesia dan dunia lengkap dengan 15.480+ judul, filter negara & genre, daftar tontonan pribadi, dan pemutar multi-server.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
